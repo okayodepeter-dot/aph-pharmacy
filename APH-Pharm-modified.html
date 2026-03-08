@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>APH Pharm — Pharmacy Queue System</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --teal: #00783C;
+    --teal-dark: #00783C;
+    --teal-light: #E0F5F7;
+    --teal-mid: #B2E5EA;
+    --accent: #F4A820;
+    --accent-light: #FEF3DC;
+    --green: #2ECC71;
+    --green-light: #EAFAF1;
+    --red: #E74C3C;
+    --red-light: #FDEDEC;
+    --purple: #8E44AD;
+    --purple-light: #F5EEF8;
+    --text: #1A2E35;
+    --text-muted: #6B8A91;
+    --border: #D5EDF0;
+    --bg: #F0F9FA;
+    --white: #FFFFFF;
+    --shadow: 0 4px 24px rgba(0,137,154,0.10);
+    --shadow-lg: 0 8px 40px rgba(0,137,154,0.18);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body { font-family: 'Nunito', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  header {
+    background: linear-gradient(135deg, var(--teal-dark) 0%, var(--teal) 60%, #00B4C8 100%);
+    padding: 0 32px; display: flex; align-items: center; justify-content: space-between;
+    height: 72px; box-shadow: 0 4px 20px rgba(0,107,121,0.3); position: sticky; top: 0; z-index: 100;
+  }
+
+  .header-left { display: flex; align-items: center; gap: 14px; }
+
+  .logo-circle {
+    width: 46px; height: 46px; background: white; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 900;
+    color: var(--teal); box-shadow: 0 2px 8px rgba(0,0,0,0.15); flex-shrink: 0; overflow: hidden;
+  }
+  .logo-circle img { width: 38px; height: 38px; object-fit: contain; }
+
+  .header-title { display: flex; flex-direction: column; line-height: 1.1; }
+  .header-title .app-name { font-size: 20px; font-weight: 900; color: white; letter-spacing: -0.3px; }
+  .header-title .app-sub { font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.75); letter-spacing: 0.8px; text-transform: uppercase; }
+
+  .header-right { display: flex; align-items: center; gap: 16px; }
+
+  .live-clock {
+    font-family: 'DM Mono', monospace; font-size: 15px; color: rgba(255,255,255,0.9);
+    background: rgba(255,255,255,0.15); padding: 6px 14px; border-radius: 20px; font-weight: 500;
+    display: flex; align-items: center; gap: 6px;
+  }
+
+  .date-badge { font-size: 12px; color: rgba(255,255,255,0.8); font-weight: 600; }
+
+  /* DATE NAVIGATOR */
+  .date-nav {
+    background: white; border-bottom: 2px solid var(--border); padding: 10px 32px;
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+
+  .date-nav-label { font-size: 12px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.6px; }
+
+  .date-nav-btn {
+    padding: 7px 14px; border-radius: 10px; border: 2px solid var(--border); background: var(--bg);
+    font-family: 'Nunito', sans-serif; font-size: 13px; font-weight: 700; color: var(--text);
+    cursor: pointer; transition: all 0.2s;
+  }
+  .date-nav-btn:hover:not(:disabled) { border-color: var(--teal); color: var(--teal); background: var(--teal-light); }
+  .date-nav-btn.active { background: var(--teal); color: white; border-color: var(--teal); }
+  .date-nav-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .date-picker-wrap { display: flex; align-items: center; gap: 6px; }
+  .date-picker-input {
+    padding: 7px 12px; border: 2px solid var(--border); border-radius: 10px;
+    font-family: 'Nunito', sans-serif; font-size: 13px; font-weight: 700; color: var(--text);
+    background: var(--bg); cursor: pointer; width: auto;
+  }
+  .date-picker-input:focus { border-color: var(--teal); outline: none; }
+
+  .viewing-banner {
+    display: none; align-items: center; gap: 8px; padding: 6px 14px;
+    background: var(--accent-light); border: 2px solid var(--accent); border-radius: 10px;
+    font-size: 12px; font-weight: 700; color: #B7780A;
+  }
+  .viewing-banner.show { display: flex; }
+
+  /* STATS BAR */
+  .stats-bar {
+    background: white; border-bottom: 2px solid var(--border); padding: 14px 32px;
+    display: flex; gap: 20px; align-items: center; flex-wrap: wrap;
+  }
+
+  .stat-chip {
+    display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 50px;
+    font-size: 13px; font-weight: 700; border: 2px solid transparent;
+  }
+  .stat-chip .stat-num { font-size: 18px; font-weight: 900; font-family: 'DM Mono', monospace; }
+  .stat-chip.waiting { background: var(--accent-light); border-color: var(--accent); color: #B7780A; }
+  .stat-chip.dispensed { background: var(--green-light); border-color: var(--green); color: #1A7A45; }
+  .stat-chip.total { background: var(--teal-light); border-color: var(--teal); color: var(--teal-dark); }
+  .stat-chip.avg { background: var(--purple-light); border-color: var(--purple); color: var(--purple); }
+  .stats-bar .spacer { flex: 1; }
+
+  /* MAIN LAYOUT */
+  .main {
+    padding: 28px 32px; display: grid; grid-template-columns: 375px 1fr; gap: 24px;
+    max-width: 1440px; margin: 0 auto;
+  }
+
+  .card { background: white; border-radius: 20px; box-shadow: var(--shadow); overflow: hidden; }
+
+  .card-header {
+    padding: 20px 24px 16px; border-bottom: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+
+  .card-title { font-size: 15px; font-weight: 800; color: var(--teal-dark); display: flex; align-items: center; gap: 8px; }
+  .card-title .icon {
+    width: 30px; height: 30px; background: var(--teal-light); border-radius: 8px;
+    display: flex; align-items: center; justify-content: center; font-size: 15px;
+  }
+
+  .form-body { padding: 20px 24px; }
+  .form-group { margin-bottom: 16px; }
+
+  label {
+    display: block; font-size: 12px; font-weight: 700; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 6px;
+  }
+
+  input, select, textarea {
+    width: 100%; padding: 11px 14px; border: 2px solid var(--border); border-radius: 12px;
+    font-family: 'Nunito', sans-serif; font-size: 14px; font-weight: 600; color: var(--text);
+    background: var(--bg); transition: border-color 0.2s, box-shadow 0.2s; outline: none;
+  }
+
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--teal); box-shadow: 0 0 0 3px rgba(0,137,154,0.12); background: white;
+  }
+
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .time-auto-row { display: flex; align-items: center; gap: 8px; }
+  .time-auto-row input { flex: 1; }
+
+  .btn-auto {
+    padding: 11px 12px; background: var(--teal-light); border: 2px solid var(--teal); border-radius: 10px;
+    cursor: pointer; font-size: 13px; font-weight: 700; color: var(--teal-dark); white-space: nowrap; transition: all 0.2s; flex-shrink: 0;
+  }
+  .btn-auto:hover { background: var(--teal); color: white; }
+
+  .btn-submit {
+    width: 100%; padding: 14px; background: linear-gradient(135deg, var(--teal) 0%, var(--teal-dark) 100%);
+    color: white; border: none; border-radius: 14px; font-family: 'Nunito', sans-serif; font-size: 15px;
+    font-weight: 800; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 14px rgba(0,137,154,0.35);
+    letter-spacing: 0.3px; margin-top: 4px;
+  }
+  .btn-submit:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,137,154,0.45); }
+
+  .queue-panel { display: flex; flex-direction: column; }
+
+  .queue-controls {
+    padding: 14px 20px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    background: var(--bg); border-bottom: 2px solid var(--border);
+  }
+
+  .search-box { flex: 1; min-width: 180px; position: relative; }
+  .search-box input { padding-left: 38px; background: white; border-color: var(--border); }
+  .search-box .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 15px; color: var(--text-muted); }
+
+  .filter-select { width: auto; min-width: 125px; background: white; padding: 9px 12px; border-radius: 12px; font-size: 13px; }
+
+  .btn-export {
+    padding: 9px 14px; border-radius: 12px; font-family: 'Nunito', sans-serif; font-size: 13px;
+    font-weight: 700; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 6px; border: 2px solid;
+  }
+  .btn-export-csv { background: var(--green-light); border-color: var(--green); color: #1A7A45; }
+  .btn-export-csv:hover { background: var(--green); color: white; }
+  .btn-export-print { background: var(--purple-light); border-color: var(--purple); color: var(--purple); }
+  .btn-export-print:hover { background: var(--purple); color: white; }
+
+  .table-wrap { overflow-x: auto; flex: 1; }
+
+  table { width: 100%; border-collapse: collapse; min-width: 920px; }
+
+  thead { background: linear-gradient(135deg, var(--teal-dark), var(--teal)); position: sticky; top: 0; z-index: 5; }
+  thead th {
+    padding: 12px 11px; text-align: left; font-size: 11px; font-weight: 800;
+    color: rgba(255,255,255,0.9); text-transform: uppercase; letter-spacing: 0.8px; white-space: nowrap;
+  }
+
+  tbody tr { border-bottom: 1px solid var(--border); transition: background 0.15s; }
+  tbody tr:hover { background: #EAF8F0; }
+  tbody td { padding: 10px 11px; font-size: 13px; font-weight: 600; color: var(--text); vertical-align: middle; }
+
+  .queue-num {
+    font-family: 'DM Mono', monospace; font-size: 14px; font-weight: 500;
+    color: var(--teal-dark); background: var(--teal-light); padding: 3px 8px; border-radius: 6px; display: inline-block;
+  }
+
+  .patient-name { font-weight: 800; font-size: 14px; }
+  .time-mono { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--text-muted); }
+
+  .wait-time { font-family: 'DM Mono', monospace; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 50px; }
+  .wait-short { background: var(--green-light); color: #1A7A45; }
+  .wait-medium { background: var(--accent-light); color: #B7780A; }
+  .wait-long { background: var(--red-light); color: #C0392B; }
+
+  /* PRIORITY BADGES */
+  .priority-badge {
+    padding: 4px 10px; border-radius: 50px; font-size: 11px; font-weight: 800;
+    text-transform: uppercase; letter-spacing: 0.4px; display: inline-flex; align-items: center; gap: 3px; white-space: nowrap;
+  }
+  .priority-normal { background: #F0F4F8; color: #5A7A8A; border: 1.5px solid #C5D8E0; }
+  .priority-urgent { background: #FDF2E9; color: #C0392B; border: 1.5px solid #E67E22; }
+  .priority-critical {
+    background: #2D0A0A; color: #FF6B6B; border: 1.5px solid var(--red);
+    animation: critPulse 1.6s ease-in-out infinite;
+  }
+  @keyframes critPulse {
+    0%,100% { box-shadow: 0 0 0 0 rgba(231,76,60,0.5); }
+    50% { box-shadow: 0 0 0 5px rgba(231,76,60,0); }
+  }
+
+  .status-badge {
+    padding: 5px 11px; border-radius: 50px; font-size: 11px; font-weight: 800;
+    text-transform: uppercase; letter-spacing: 0.5px; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+  }
+  .status-waiting { background: var(--accent-light); color: #B7780A; border: 1.5px solid var(--accent); }
+  .status-dispensed { background: var(--green-light); color: #1A7A45; border: 1.5px solid var(--green); }
+
+  .action-btns { display: flex; gap: 5px; align-items: center; flex-wrap: nowrap; }
+
+  .btn-dispense {
+    padding: 5px 9px; background: var(--green); color: white; border: none; border-radius: 7px;
+    font-family: 'Nunito', sans-serif; font-size: 11px; font-weight: 700; cursor: pointer; transition: all 0.2s; white-space: nowrap;
+  }
+  .btn-dispense:hover { background: #25A55E; transform: scale(1.05); }
+
+  .btn-edit {
+    padding: 5px 9px; background: var(--teal-light); color: var(--teal-dark); border: 1.5px solid var(--teal);
+    border-radius: 7px; font-family: 'Nunito', sans-serif; font-size: 11px; font-weight: 700; cursor: pointer; transition: all 0.2s;
+  }
+  .btn-edit:hover { background: var(--teal); color: white; }
+
+  .btn-delete {
+    padding: 5px 8px; background: var(--red-light); color: var(--red); border: 1.5px solid var(--red);
+    border-radius: 7px; cursor: pointer; font-size: 13px; transition: all 0.2s; line-height: 1;
+  }
+  .btn-delete:hover { background: var(--red); color: white; }
+
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--text-muted); }
+  .empty-state .empty-icon { font-size: 52px; margin-bottom: 12px; opacity: 0.5; }
+  .empty-state p { font-size: 15px; font-weight: 700; }
+  .empty-state span { font-size: 13px; font-weight: 500; }
+
+  .toast {
+    position: fixed; bottom: 30px; right: 30px; padding: 14px 22px; border-radius: 16px;
+    font-size: 14px; font-weight: 700; color: white; z-index: 9999; display: flex; align-items: center; gap: 10px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.2); transform: translateY(100px); opacity: 0;
+    transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.success { background: linear-gradient(135deg, var(--green), #25A55E); }
+  .toast.info { background: linear-gradient(135deg, var(--teal), var(--teal-dark)); }
+  .toast.error { background: linear-gradient(135deg, var(--red), #C0392B); }
+
+  /* KIOSK BADGE */
+  .kiosk-badge {
+    display: inline-flex; align-items: center; gap: 3px;
+    background: #EEF2FF; color: #4338CA; border: 1.5px solid #A5B4FC;
+    padding: 2px 8px; border-radius: 50px; font-size: 10px; font-weight: 800;
+    text-transform: uppercase; letter-spacing: 0.4px; margin-left: 5px; white-space: nowrap;
+  }
+
+  /* KIOSK NOTIFICATION BANNER */
+  .kiosk-notify {
+    position: fixed; top: 80px; right: 20px; z-index: 9000;
+    background: white; border: 2.5px solid #4338CA; border-radius: 16px;
+    padding: 14px 20px; box-shadow: 0 8px 32px rgba(67,56,202,0.2);
+    display: flex; align-items: center; gap: 12px; max-width: 340px;
+    transform: translateX(400px); opacity: 0;
+    transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .kiosk-notify.show { transform: translateX(0); opacity: 1; }
+  .kiosk-notify .kn-icon { font-size: 26px; flex-shrink: 0; }
+  .kiosk-notify .kn-text { flex: 1; }
+  .kiosk-notify .kn-title { font-size: 13px; font-weight: 800; color: #4338CA; }
+  .kiosk-notify .kn-msg { font-size: 12px; font-weight: 600; color: var(--text-muted); margin-top: 2px; }
+  .kiosk-notify .kn-close { cursor: pointer; font-size: 16px; color: var(--text-muted); flex-shrink: 0; padding: 2px 6px; border-radius: 6px; }
+  .kiosk-notify .kn-close:hover { background: #EEF2FF; }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.45); backdrop-filter: blur(4px);
+    z-index: 1000; display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity 0.25s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+
+  .modal {
+    background: white; border-radius: 24px; padding: 30px; max-width: 500px; width: 92%;
+    box-shadow: var(--shadow-lg); transform: scale(0.9);
+    transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    max-height: 90vh; overflow-y: auto;
+  }
+  .modal-overlay.open .modal { transform: scale(1); }
+  .modal h3 { font-size: 18px; font-weight: 900; color: var(--teal-dark); margin-bottom: 8px; }
+  .modal > p { font-size: 14px; color: var(--text-muted); margin-bottom: 20px; line-height: 1.5; }
+
+  .modal-btns { display: flex; gap: 12px; margin-top: 20px; }
+
+  .btn-confirm {
+    flex: 1; padding: 12px; background: var(--green); color: white; border: none; border-radius: 12px;
+    font-family: 'Nunito', sans-serif; font-size: 14px; font-weight: 800; cursor: pointer; transition: background 0.2s;
+  }
+  .btn-confirm:hover { background: #25A55E; }
+  .btn-confirm.teal { background: var(--teal); }
+  .btn-confirm.teal:hover { background: var(--teal-dark); }
+
+  .btn-cancel {
+    flex: 1; padding: 12px; background: var(--bg); color: var(--text); border: 2px solid var(--border);
+    border-radius: 12px; font-family: 'Nunito', sans-serif; font-size: 14px; font-weight: 800; cursor: pointer; transition: background 0.2s;
+  }
+  .btn-cancel:hover { background: var(--border); }
+
+  /* EDIT FIELDS */
+  .ef { margin-bottom: 12px; }
+  .ef label { display: block; font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 5px; }
+  .ef input, .ef select, .ef textarea {
+    width: 100%; padding: 9px 12px; border: 2px solid var(--border); border-radius: 10px;
+    font-family: 'Nunito', sans-serif; font-size: 13px; font-weight: 600; color: var(--text); background: var(--bg);
+  }
+  .ef input:focus, .ef select:focus, .ef textarea:focus { border-color: var(--teal); outline: none; background: white; }
+  .ef-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .pill {
+    display: inline-block; padding: 2px 8px; border-radius: 50px; font-size: 11px;
+    font-weight: 700; background: var(--teal-light); color: var(--teal-dark); margin-left: 4px;
+  }
+
+  .form-section-title {
+    font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px;
+    color: var(--teal); padding: 4px 0 10px; border-bottom: 1px dashed var(--border);
+    margin-bottom: 14px; display: flex; align-items: center; gap: 6px;
+  }
+
+  .required { color: var(--red); margin-left: 2px; }
+  .char-counter { text-align: right; font-size: 11px; color: var(--text-muted); margin-top: 3px; }
+
+  @keyframes pulse { 0%,100%{transform:scale(1);opacity:1;} 50%{transform:scale(1.4);opacity:0.6;} }
+  .live-dot { width: 8px; height: 8px; background: #4ADE80; border-radius: 50%; display: inline-block; animation: pulse 1.8s ease-in-out infinite; }
+
+  .ticker-row {
+    padding: 0 32px; background: var(--teal-dark); font-size: 12px;
+    color: rgba(255,255,255,0.85); font-weight: 600; display: flex; align-items: center; gap: 12px; height: 28px; overflow: hidden;
+  }
+
+  tr.row-critical td { background: rgba(231,76,60,0.05); }
+  tr.row-urgent td { background: rgba(230,126,34,0.04); }
+
+  @media print {
+    header, .stats-bar, .date-nav, .form-panel, .queue-controls, .ticker-row { display: none !important; }
+    .main { grid-template-columns: 1fr; padding: 0; }
+    .card { box-shadow: none; border: 1px solid #ccc; }
+    .action-btns { display: none; }
+    body { background: white; }
+    .print-header { display: block !important; text-align: center; margin-bottom: 20px; padding: 16px; border-bottom: 3px solid var(--teal); }
+  }
+  .print-header { display: none; }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--teal-mid); border-radius: 10px; }
+
+  @media (max-width: 1100px) { .main { grid-template-columns: 1fr; padding: 20px; } }
+  @media (max-width: 600px) {
+    header { padding: 0 16px; }
+    .stats-bar, .date-nav { padding: 10px 16px; gap: 8px; }
+    .main { padding: 14px; }
+    .form-row, .ef-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- PRINT HEADER -->
+<div class="print-header">
+  <h2 style="font-size:22px; color: #006B79;">Atlantis Pediatric Hospital — APH Pharm</h2>
+  <p style="color:#6B8A91; font-size:13px;">Pharmacy Queue Report | Printed: <span id="printDate"></span></p>
+</div>
+
+<!-- HEADER -->
+<header>
+  <div class="header-left">
+    <div class="logo-circle">
+      <img src="https://atlantispediatrichospital.com/wp-content/uploads/2023/05/APH_Logo_1-removebg-preview.png"
+           alt="APH" onerror="this.style.display='none';this.parentElement.innerHTML='<span style=\'font-size:18px;font-weight:900;color:#00899A;\'>APH</span>'">
+    </div>
+    <div class="header-title">
+      <span class="app-name">APH Pharm</span>
+      <span class="app-sub">Pharmacy Queue System</span>
+    </div>
+  </div>
+  <div class="header-right">
+    <span id="wsBadge" style="font-size:12px;font-weight:700;padding:4px 10px;border-radius:20px;background:rgba(255,255,255,0.15);color:rgba(255,255,255,0.7);">⏳ Connecting…</span>
+    <span class="date-badge" id="headerDate"></span>
+    <span class="live-clock">
+      <span class="live-dot"></span>
+      <span id="clockTime">--:--:--</span>
+    </span>
+  </div>
+</header>
+
+<!-- TICKER -->
+<div class="ticker-row">
+  <span>🏥 Atlantis Pediatric Hospital &nbsp;•&nbsp; Pharmacy Department &nbsp;•&nbsp; <em>…where children and women come first</em></span>
+</div>
+
+<!-- DATE NAVIGATOR -->
+<div class="date-nav">
+  <span class="date-nav-label">📅 Queue Date:</span>
+  <button class="date-nav-btn" id="btnPrevDay" onclick="navigateDay(-1)">◀ Prev</button>
+  <button class="date-nav-btn active" id="btnToday" onclick="goToday()">📍 Today</button>
+  <button class="date-nav-btn" id="btnNextDay" onclick="navigateDay(1)" disabled>Next ▶</button>
+  <div class="date-picker-wrap">
+    <input type="date" class="date-picker-input" id="datePicker" onchange="goToDate(this.value)" title="Jump to date">
+  </div>
+  <div class="viewing-banner" id="viewingBanner">
+    <span>👁 Viewing:</span>
+    <strong id="viewingDateLabel"></strong>
+    <span style="color:#B7780A;">· Read-only</span>
+  </div>
+</div>
+
+<!-- STATS BAR -->
+<div class="stats-bar">
+  <div class="stat-chip waiting">
+    <span>⏳</span><span>Waiting:</span>
+    <span class="stat-num" id="statWaiting">0</span>
+  </div>
+  <div class="stat-chip dispensed">
+    <span>✅</span><span>Dispensed:</span>
+    <span class="stat-num" id="statDispensed">0</span>
+  </div>
+  <div class="stat-chip total">
+    <span>👥</span><span>Total:</span>
+    <span class="stat-num" id="statTotal">0</span>
+  </div>
+  <div class="stat-chip avg">
+    <span>⏱</span><span>Avg Wait:</span>
+    <span class="stat-num" id="statAvg">—</span>
+    <span style="font-size:11px;font-weight:700;">min</span>
+  </div>
+  <div class="spacer"></div>
+  <span style="font-size:12px;color:var(--text-muted);font-weight:600;">
+    Session: <span id="sessionDate" style="color:var(--teal-dark);font-weight:800;"></span>
+  </span>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- FORM -->
+  <div class="card form-panel" id="formPanel">
+    <div class="card-header">
+      <span class="card-title"><span class="icon">➕</span>Register Patient</span>
+    </div>
+    <div class="form-body">
+
+      <div class="form-section-title">📋 Patient Details</div>
+
+      <div class="form-group">
+        <label>Patient Name <span class="required">*</span></label>
+        <input type="text" id="patientName" placeholder="Enter full name" maxlength="60" oninput="updateChar('patientName','nameCount',60)">
+        <div class="char-counter"><span id="nameCount">0</span>/60</div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Age</label>
+          <input type="text" id="patientAge" placeholder="e.g. 3 yrs / 6 mo">
+        </div>
+        <div class="form-group">
+          <label>Patient ID</label>
+          <input type="text" id="patientId" placeholder="HOSP/2026/…">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Doctor / Ward</label>
+        <input type="text" id="doctorWard" placeholder="e.g. Dr. Adeyemi — Pediatric OPD">
+      </div>
+
+      <div class="form-section-title" style="margin-top:16px;">💊 Prescription Info</div>
+
+      <div class="form-group">
+        <label>Drug(s) Prescribed <span class="required">*</span></label>
+        <textarea id="drugsPrescribed" rows="2" placeholder="e.g. Amoxicillin 250mg, Paracetamol syrup" maxlength="200" oninput="updateChar('drugsPrescribed','drugCount',200)"></textarea>
+        <div class="char-counter"><span id="drugCount">0</span>/200</div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Priority</label>
+          <select id="priority">
+            <option value="Normal">Normal</option>
+            <option value="Urgent">🟠 Urgent</option>
+            <option value="Critical">🔴 Critical</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Payment</label>
+          <select id="payment">
+            <option value="Cash">Cash</option>
+            <option value="HMO">HMO</option>
+            <option value="NHIS">NHIS</option>
+            <option value="Card">Card</option>
+            <option value="Waiver">Waiver</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-section-title" style="margin-top:16px;">🕐 Time Tracking</div>
+
+      <div class="form-group">
+        <label>Arrival Time <span class="required">*</span></label>
+        <div class="time-auto-row">
+          <input type="datetime-local" id="arrivalTime">
+          <button class="btn-auto" onclick="setNow('arrivalTime')">⏱ Now</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Notes</label>
+        <input type="text" id="notes" placeholder="Optional notes…">
+      </div>
+
+      <button class="btn-submit" onclick="addPatient()">➕ &nbsp; Add to Queue</button>
+    </div>
+  </div>
+
+  <!-- QUEUE TABLE -->
+  <div class="card queue-panel">
+    <div class="card-header">
+      <span class="card-title">
+        <span class="icon">📋</span>
+        Queue List
+        <span class="pill" id="queueCount">0</span>
+      </span>
+    </div>
+
+    <div class="queue-controls">
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="searchInput" placeholder="Search patient, drug, ID…" oninput="renderTable()">
+      </div>
+      <select class="filter-select" id="filterStatus" onchange="renderTable()">
+        <option value="all">All Statuses</option>
+        <option value="Waiting">⏳ Waiting</option>
+        <option value="Dispensed">✅ Dispensed</option>
+      </select>
+      <select class="filter-select" id="filterPriority" onchange="renderTable()">
+        <option value="all">All Priority</option>
+        <option value="Normal">Normal</option>
+        <option value="Urgent">🟠 Urgent</option>
+        <option value="Critical">🔴 Critical</option>
+      </select>
+      <button class="btn-export btn-export-csv" onclick="exportCSV()">📥 CSV</button>
+      <button class="btn-export btn-export-print" onclick="printReport()">🖨 Print</button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Queue No.</th>
+            <th>Patient Name</th>
+            <th>Age</th>
+            <th>Drug(s)</th>
+            <th>Priority</th>
+            <th>Arrival</th>
+            <th>Dispensed At</th>
+            <th>Wait</th>
+            <th>Payment</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="queueBody"></tbody>
+      </table>
+      <div id="emptyState" class="empty-state" style="display:none;">
+        <div class="empty-icon">💊</div>
+        <p id="emptyMsg">No patients in queue</p>
+        <span id="emptySubMsg">Register a patient using the form on the left</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- DISPENSE MODAL -->
+<div class="modal-overlay" id="dispenseModal">
+  <div class="modal">
+    <h3>✅ Confirm Dispense</h3>
+    <p id="modalMsg">Mark this prescription as dispensed?</p>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeDispenseModal()">Cancel</button>
+      <button class="btn-confirm" onclick="confirmDispense()">Confirm Dispense</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal">
+    <h3>✏️ Edit Patient Record</h3>
+    <p>Update the details for this queue entry.</p>
+
+    <div class="ef-row">
+      <div class="ef">
+        <label>Patient Name *</label>
+        <input type="text" id="editName" maxlength="60">
+      </div>
+      <div class="ef">
+        <label>Age</label>
+        <input type="text" id="editAge">
+      </div>
+    </div>
+    <div class="ef-row">
+      <div class="ef">
+        <label>Patient ID</label>
+        <input type="text" id="editPatientId">
+      </div>
+      <div class="ef">
+        <label>Doctor / Ward</label>
+        <input type="text" id="editDoctorWard">
+      </div>
+    </div>
+    <div class="ef">
+      <label>Drug(s) Prescribed *</label>
+      <textarea id="editDrugs" rows="2" maxlength="200"></textarea>
+    </div>
+    <div class="ef-row">
+      <div class="ef">
+        <label>Priority</label>
+        <select id="editPriority">
+          <option value="Normal">Normal</option>
+          <option value="Urgent">🟠 Urgent</option>
+          <option value="Critical">🔴 Critical</option>
+        </select>
+      </div>
+      <div class="ef">
+        <label>Payment</label>
+        <select id="editPayment">
+          <option value="Cash">Cash</option>
+          <option value="HMO">HMO</option>
+          <option value="NHIS">NHIS</option>
+          <option value="Card">Card</option>
+          <option value="Waiver">Waiver</option>
+        </select>
+      </div>
+    </div>
+    <div class="ef">
+      <label>Arrival Time</label>
+      <input type="datetime-local" id="editArrival">
+    </div>
+    <div class="ef">
+      <label>Notes</label>
+      <input type="text" id="editNotes">
+    </div>
+
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeEditModal()">Cancel</button>
+      <button class="btn-confirm teal" onclick="saveEdit()">💾 Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- KIOSK NOTIFICATION -->
+<div class="kiosk-notify" id="kioskNotify">
+  <span class="kn-icon">🖥️</span>
+  <div class="kn-text">
+    <div class="kn-title">New Kiosk Check-In</div>
+    <div class="kn-msg" id="kioskNotifyMsg">A patient checked in via the kiosk.</div>
+  </div>
+  <span class="kn-close" onclick="closeKioskNotify()">✕</span>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+  // ---- STATE ----
+  let allQueues = {};     // { 'YYYY-MM-DD': [...patients] }
+  let queueCounters = {}; // { 'YYYY-MM-DD': number }
+  let viewingDate = getTodayKey();
+  let isViewingToday = true;
+  let pendingDispenseId = null;
+  let pendingEditId = null;
+
+  // ---- DATE HELPERS ----
+  function getTodayKey() {
+    return new Date().toISOString().slice(0, 10);
+  }
+
+  function getDateLabel(key) {
+    const d = new Date(key + 'T12:00:00');
+    return d.toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  }
+
+  function getQueue() {
+    return allQueues[viewingDate] || [];
+  }
+
+  // ── WebSocket connection ─────────────────────────────────────────────────
+  const WS_URL = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host;
+  let ws = null;
+  let wsReady = false;
+
+  function connectWS() {
+    ws = new WebSocket(WS_URL);
+
+    ws.addEventListener('open', () => {
+      wsReady = true;
+      console.log('[Pharm] WS connected');
+      updateConnectionBadge(true);
+    });
+
+    ws.addEventListener('message', (evt) => {
+      try {
+        const msg = JSON.parse(evt.data);
+
+        if (msg.type === 'FULL_STATE') {
+          allQueues     = msg.payload.allQueues     || {};
+          queueCounters = msg.payload.queueCounters || {};
+          renderTable();
+          updateStats();
+          try {
+            localStorage.setItem('aphPharmAllQueues_v2',  JSON.stringify(allQueues));
+            localStorage.setItem('aphPharmCounters_v2',   JSON.stringify(queueCounters));
+          } catch(e) {}
+        }
+
+        if (msg.type === 'CHECKIN') {
+          const { dateKey, patient, counter } = msg.payload;
+          if (!allQueues[dateKey]) allQueues[dateKey] = [];
+          if (!allQueues[dateKey].find(p => p.id === patient.id)) {
+            allQueues[dateKey].unshift(patient);
+          }
+          queueCounters[dateKey] = counter;
+
+          if (isViewingToday) {
+            renderTable();
+            updateStats();
+            document.getElementById('kioskNotifyMsg').textContent =
+              `${patient.name} checked in via kiosk — queue updated.`;
+            showKioskNotify();
+          }
+
+          try {
+            localStorage.setItem('aphPharmAllQueues_v2',  JSON.stringify(allQueues));
+            localStorage.setItem('aphPharmCounters_v2',   JSON.stringify(queueCounters));
+          } catch(e) {}
+        }
+      } catch(e) { console.error('[Pharm] WS parse error', e); }
+    });
+
+    ws.addEventListener('close', () => {
+      wsReady = false;
+      updateConnectionBadge(false);
+      console.warn('[Pharm] WS closed — retrying in 4s');
+      setTimeout(connectWS, 4000);
+    });
+
+    ws.addEventListener('error', () => ws.close());
+  }
+
+  function updateConnectionBadge(online) {
+    let badge = document.getElementById('wsBadge');
+    if (!badge) return;
+    badge.textContent = online ? '🟢 Live' : '🔴 Reconnecting…';
+    badge.style.color = online ? '#00783C' : '#E74C3C';
+  }
+
+  // ── Storage (save to server + localStorage fallback) ─────────────────────
+  function saveData() {
+    if (wsReady && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({
+        type:    'STATE_UPDATE',
+        payload: { allQueues, queueCounters }
+      }));
+    }
+    try {
+      localStorage.setItem('aphPharmAllQueues_v2',  JSON.stringify(allQueues));
+      localStorage.setItem('aphPharmCounters_v2',   JSON.stringify(queueCounters));
+    } catch(e) {}
+  }
+
+  function loadData() {
+    const saved    = localStorage.getItem('aphPharmAllQueues_v2');
+    const counters = localStorage.getItem('aphPharmCounters_v2');
+    if (saved)    allQueues     = JSON.parse(saved);
+    if (counters) queueCounters = JSON.parse(counters);
+  }
+
+  // ---- INIT ----
+  function init() {
+    loadData();
+    viewingDate = getTodayKey();
+    isViewingToday = true;
+    document.getElementById('datePicker').value = viewingDate;
+    setNow('arrivalTime');
+    updateClock();
+    setInterval(updateClock, 1000);
+    updateDateUI();
+    renderTable();
+    updateStats();
+    document.getElementById('sessionDate').textContent = getDateLabel(viewingDate);
+    document.getElementById('printDate').textContent = new Date().toLocaleString('en-NG');
+    document.getElementById('headerDate').textContent = new Date().toLocaleDateString('en-NG', { weekday:'short', day:'numeric', month:'long', year:'numeric' });
+  }
+
+  function updateClock() {
+    document.getElementById('clockTime').textContent = new Date().toLocaleTimeString('en-NG', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+  }
+
+  // ---- DATE NAVIGATION ----
+  function navigateDay(offset) {
+    const d = new Date(viewingDate + 'T12:00:00');
+    d.setDate(d.getDate() + offset);
+    setViewingDate(d.toISOString().slice(0, 10));
+  }
+
+  function goToday() { setViewingDate(getTodayKey()); }
+
+  function goToDate(val) { if (val) setViewingDate(val); }
+
+  function setViewingDate(key) {
+    const today = getTodayKey();
+    if (key > today) return; // prevent going to future
+    viewingDate = key;
+    isViewingToday = (key === today);
+    document.getElementById('datePicker').value = key;
+    document.getElementById('sessionDate').textContent = getDateLabel(key);
+    updateDateUI();
+    renderTable();
+    updateStats();
+  }
+
+  function updateDateUI() {
+    const today = getTodayKey();
+    document.getElementById('btnToday').classList.toggle('active', isViewingToday);
+    document.getElementById('btnNextDay').disabled = (viewingDate >= today);
+
+    const formPanel = document.getElementById('formPanel');
+    const banner = document.getElementById('viewingBanner');
+
+    if (isViewingToday) {
+      formPanel.style.opacity = '1';
+      formPanel.style.pointerEvents = 'auto';
+      banner.classList.remove('show');
+    } else {
+      formPanel.style.opacity = '0.45';
+      formPanel.style.pointerEvents = 'none';
+      banner.classList.add('show');
+      document.getElementById('viewingDateLabel').textContent = getDateLabel(viewingDate);
+    }
+  }
+
+  // ---- HELPERS ----
+  function updateChar(inputId, counterId) {
+    document.getElementById(counterId).textContent = document.getElementById(inputId).value.length;
+  }
+
+  function setNow(id) {
+    const now = new Date();
+    document.getElementById(id).value = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  }
+
+  function escHtml(s) {
+    if (!s) return '';
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function calcWait(arrival, dispense) {
+    if (!arrival || !dispense) return '—';
+    const diff = (new Date(dispense) - new Date(arrival)) / 60000;
+    return diff < 0 ? '—' : Math.round(diff).toString();
+  }
+
+  function formatDT(dtStr) {
+    if (!dtStr) return '—';
+    const d = new Date(dtStr);
+    return d.toLocaleTimeString('en-NG', { hour:'2-digit', minute:'2-digit' }) +
+      '<br><span style="font-size:10px;color:var(--text-muted);">' +
+      d.toLocaleDateString('en-NG', { day:'numeric', month:'short' }) + '</span>';
+  }
+
+  function formatDTFull(dtStr) {
+    return dtStr ? new Date(dtStr).toLocaleString('en-NG') : '';
+  }
+
+  function priorityBadge(p) {
+    if (p === 'Critical') return `<span class="priority-badge priority-critical">🔴 Critical</span>`;
+    if (p === 'Urgent') return `<span class="priority-badge priority-urgent">🟠 Urgent</span>`;
+    return `<span class="priority-badge priority-normal">Normal</span>`;
+  }
+
+  // ---- ADD PATIENT ----
+  function addPatient() {
+    if (!isViewingToday) { showToast('⚠️ Switch to Today to add patients', 'error'); return; }
+    const name = document.getElementById('patientName').value.trim();
+    const drugs = document.getElementById('drugsPrescribed').value.trim();
+    const arrival = document.getElementById('arrivalTime').value;
+    if (!name) { showToast('⚠️ Patient name is required', 'error'); return; }
+    if (!drugs) { showToast('⚠️ Please enter prescribed drug(s)', 'error'); return; }
+    if (!arrival) { showToast('⚠️ Arrival time is required', 'error'); return; }
+
+    const dk = getTodayKey();
+    if (!allQueues[dk]) allQueues[dk] = [];
+    if (!queueCounters[dk]) queueCounters[dk] = 1;
+
+    const num = queueCounters[dk];
+    const patient = {
+      id: Date.now(),
+      queueNum: 'Q' + String(num).padStart(3, '0'),
+      name, drugs, arrival,
+      age: document.getElementById('patientAge').value.trim(),
+      patientId: document.getElementById('patientId').value.trim(),
+      doctorWard: document.getElementById('doctorWard').value.trim(),
+      priority: document.getElementById('priority').value,
+      payment: document.getElementById('payment').value,
+      notes: document.getElementById('notes').value.trim(),
+      dispense: '',
+      status: 'Waiting',
+      addedAt: new Date().toISOString()
+    };
+
+    allQueues[dk].unshift(patient);
+    queueCounters[dk] = num + 1;
+    saveData();
+    renderTable();
+    updateStats();
+    resetForm();
+    showToast(`✅ ${name} added as ${patient.queueNum}`, 'success');
+  }
+
+  function resetForm() {
+    ['patientName','patientAge','patientId','doctorWard','drugsPrescribed','notes'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('priority').value = 'Normal';
+    document.getElementById('payment').value = 'Cash';
+    document.getElementById('nameCount').textContent = '0';
+    document.getElementById('drugCount').textContent = '0';
+    setNow('arrivalTime');
+  }
+
+  // ---- DISPENSE ----
+  function triggerDispense(id) {
+    if (!isViewingToday) { showToast('⚠️ Cannot dispense from past queues', 'error'); return; }
+    pendingDispenseId = id;
+    const p = getQueue().find(x => x.id === id);
+    document.getElementById('modalMsg').textContent = `Mark ${p.name} (${p.queueNum}) as dispensed? The current time will be recorded.`;
+    document.getElementById('dispenseModal').classList.add('open');
+  }
+
+  function confirmDispense() {
+    const p = allQueues[viewingDate]?.find(x => x.id === pendingDispenseId);
+    if (p) {
+      const now = new Date();
+      p.dispense = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+      p.status = 'Dispensed';
+      saveData(); renderTable(); updateStats();
+      showToast(`💊 ${p.name} dispensed successfully`, 'success');
+    }
+    closeDispenseModal();
+  }
+
+  function closeDispenseModal() {
+    document.getElementById('dispenseModal').classList.remove('open');
+    pendingDispenseId = null;
+  }
+
+  // ---- EDIT ----
+  function openEdit(id) {
+    if (!isViewingToday) { showToast('⚠️ Cannot edit past records', 'error'); return; }
+    pendingEditId = id;
+    const p = getQueue().find(x => x.id === id);
+    if (!p) return;
+    document.getElementById('editName').value = p.name;
+    document.getElementById('editAge').value = p.age || '';
+    document.getElementById('editPatientId').value = p.patientId || '';
+    document.getElementById('editDoctorWard').value = p.doctorWard || '';
+    document.getElementById('editDrugs').value = p.drugs;
+    document.getElementById('editPriority').value = p.priority;
+    document.getElementById('editPayment').value = p.payment;
+    document.getElementById('editArrival').value = p.arrival;
+    document.getElementById('editNotes').value = p.notes || '';
+    document.getElementById('editModal').classList.add('open');
+  }
+
+  function saveEdit() {
+    const name = document.getElementById('editName').value.trim();
+    const drugs = document.getElementById('editDrugs').value.trim();
+    if (!name) { showToast('⚠️ Name is required', 'error'); return; }
+    if (!drugs) { showToast('⚠️ Drug(s) required', 'error'); return; }
+    const p = allQueues[viewingDate]?.find(x => x.id === pendingEditId);
+    if (p) {
+      p.name = name; p.drugs = drugs;
+      p.age = document.getElementById('editAge').value.trim();
+      p.patientId = document.getElementById('editPatientId').value.trim();
+      p.doctorWard = document.getElementById('editDoctorWard').value.trim();
+      p.priority = document.getElementById('editPriority').value;
+      p.payment = document.getElementById('editPayment').value;
+      p.arrival = document.getElementById('editArrival').value;
+      p.notes = document.getElementById('editNotes').value.trim();
+      saveData(); renderTable(); updateStats();
+      showToast(`✏️ ${name}'s record updated`, 'success');
+    }
+    closeEditModal();
+  }
+
+  function closeEditModal() {
+    document.getElementById('editModal').classList.remove('open');
+    pendingEditId = null;
+  }
+
+  // ---- DELETE ----
+  function deletePatient(id) {
+    if (!isViewingToday) { showToast('⚠️ Cannot delete from past queues', 'error'); return; }
+    const p = getQueue().find(x => x.id === id);
+    if (!confirm(`Remove ${p?.name} from queue?`)) return;
+    allQueues[viewingDate] = allQueues[viewingDate].filter(x => x.id !== id);
+    saveData(); renderTable(); updateStats();
+    showToast(`🗑 Removed from queue`, 'info');
+  }
+
+  // ---- RENDER TABLE ----
+  function renderTable() {
+    const search = document.getElementById('searchInput').value.toLowerCase();
+    const fStatus = document.getElementById('filterStatus').value;
+    const fPriority = document.getElementById('filterPriority').value;
+
+    let filtered = getQueue().filter(p => {
+      const ms = !search || p.name.toLowerCase().includes(search) || p.drugs.toLowerCase().includes(search) ||
+        (p.patientId || '').toLowerCase().includes(search) || p.queueNum.toLowerCase().includes(search) ||
+        (p.doctorWard || '').toLowerCase().includes(search);
+      const mst = fStatus === 'all' || p.status === fStatus;
+      const mp = fPriority === 'all' || p.priority === fPriority;
+      return ms && mst && mp;
+    });
+
+    // Sort: Waiting first, then by priority (Critical > Urgent > Normal)
+    const po = { Critical: 0, Urgent: 1, Normal: 2 };
+    const so = { Waiting: 0, Dispensed: 1 };
+    filtered.sort((a, b) => {
+      if (so[a.status] !== so[b.status]) return so[a.status] - so[b.status];
+      return (po[a.priority] ?? 2) - (po[b.priority] ?? 2);
+    });
+
+    const tbody = document.getElementById('queueBody');
+    const empty = document.getElementById('emptyState');
+    document.getElementById('queueCount').textContent = filtered.length;
+
+    if (filtered.length === 0) {
+      tbody.innerHTML = '';
+      empty.style.display = 'block';
+      document.getElementById('emptyMsg').textContent = isViewingToday ? 'No patients in queue' : 'No queue records for this date';
+      document.getElementById('emptySubMsg').textContent = isViewingToday ? 'Register a patient using the form on the left' : getDateLabel(viewingDate);
+      return;
+    }
+
+    empty.style.display = 'none';
+
+    tbody.innerHTML = filtered.map((p, i) => {
+      const wm = calcWait(p.arrival, p.dispense);
+      const wc = wm === '—' ? '' : parseInt(wm) <= 10 ? 'wait-short' : parseInt(wm) <= 30 ? 'wait-medium' : 'wait-long';
+      const rc = p.priority === 'Critical' ? 'row-critical' : p.priority === 'Urgent' ? 'row-urgent' : '';
+      const actions = isViewingToday
+        ? `<div class="action-btns">
+            ${p.status !== 'Dispensed' ? `<button class="btn-dispense" onclick="triggerDispense(${p.id})">💊 Dispense</button>` : ''}
+            <button class="btn-edit" onclick="openEdit(${p.id})">✏️ Edit</button>
+            <button class="btn-delete" onclick="deletePatient(${p.id})" title="Remove">🗑</button>
+           </div>`
+        : `<span style="font-size:11px;color:var(--text-muted);font-style:italic;">Read-only</span>`;
+
+      return `<tr class="${rc}">
+        <td style="color:var(--text-muted);font-size:12px;font-weight:600;">${i+1}</td>
+        <td><span class="queue-num">${p.queueNum}</span></td>
+        <td>
+          <div class="patient-name">${escHtml(p.name)}${p.fromKiosk ? '<span class="kiosk-badge">🖥️ Kiosk</span>' : ''}</div>
+          ${p.patientId ? `<div style="font-size:11px;color:var(--text-muted);font-family:'DM Mono',monospace;">${escHtml(p.patientId)}</div>` : ''}
+          ${p.doctorWard ? `<div style="font-size:11px;color:var(--teal);">${escHtml(p.doctorWard)}</div>` : ''}
+        </td>
+        <td style="font-size:12px;">${p.age || '—'}</td>
+        <td style="max-width:150px;">
+          <div style="font-size:12px;font-weight:700;line-height:1.4;">${escHtml(p.drugs)}</div>
+          ${p.notes ? `<div style="font-size:11px;color:var(--text-muted);font-style:italic;">${escHtml(p.notes)}</div>` : ''}
+        </td>
+        <td>${priorityBadge(p.priority)}</td>
+        <td class="time-mono">${formatDT(p.arrival)}</td>
+        <td class="time-mono">${p.dispense ? formatDT(p.dispense) : '<span style="color:var(--text-muted);font-style:italic;font-size:11px;">Pending</span>'}</td>
+        <td><span class="wait-time ${wc}">${wm}${wm !== '—' ? ' min' : ''}</span></td>
+        <td style="font-size:12px;font-weight:700;color:var(--text-muted);">${p.payment}</td>
+        <td>
+          <span class="status-badge ${p.status === 'Dispensed' ? 'status-dispensed' : 'status-waiting'}">
+            ${p.status === 'Dispensed' ? '✅' : '⏳'} ${p.status}
+          </span>
+        </td>
+        <td>${actions}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  // ---- STATS ----
+  function updateStats() {
+    const q = getQueue();
+    const waiting = q.filter(p => p.status === 'Waiting').length;
+    const dispensed = q.filter(p => p.status === 'Dispensed').length;
+    document.getElementById('statWaiting').textContent = waiting;
+    document.getElementById('statDispensed').textContent = dispensed;
+    document.getElementById('statTotal').textContent = q.length;
+
+    const wt = q.filter(p => p.status === 'Dispensed' && p.arrival && p.dispense);
+    if (wt.length > 0) {
+      const total = wt.reduce((s, p) => s + Math.max(0, (new Date(p.dispense) - new Date(p.arrival)) / 60000), 0);
+      document.getElementById('statAvg').textContent = Math.round(total / wt.length);
+    } else {
+      document.getElementById('statAvg').textContent = '—';
+    }
+  }
+
+  // ---- EXPORT ----
+  function exportCSV() {
+    const q = getQueue();
+    if (q.length === 0) { showToast('No data to export', 'error'); return; }
+    const hdr = ['Queue No','Patient Name','Age','Patient ID','Doctor/Ward','Drug(s)','Priority','Arrival','Dispensed At','Wait (min)','Payment','Status','Notes'];
+    const rows = q.map(p => [
+      p.queueNum, `"${p.name}"`, p.age||'', p.patientId||'', `"${p.doctorWard||''}"`,
+      `"${p.drugs}"`, p.priority, formatDTFull(p.arrival), formatDTFull(p.dispense),
+      calcWait(p.arrival, p.dispense), p.payment, p.status, `"${p.notes||''}"`
+    ].join(','));
+    const csv = [
+      'APH Pharm - Pharmacy Queue Report', 'Atlantis Pediatric Hospital',
+      `Date: ${getDateLabel(viewingDate)}`, `Generated: ${new Date().toLocaleString('en-NG')}`,
+      '', hdr.join(','), ...rows
+    ].join('\n');
+    const a = Object.assign(document.createElement('a'), {
+      href: URL.createObjectURL(new Blob([csv], {type:'text/csv'})),
+      download: `APH-Pharm-${viewingDate}.csv`
+    });
+    a.click();
+    showToast('📥 CSV exported', 'success');
+  }
+
+  function printReport() {
+    document.getElementById('printDate').textContent = new Date().toLocaleString('en-NG');
+    window.print();
+  }
+
+  // ── Toast ─────────────────────────────────────────────────────────────────
+  let toastTimer;
+  function showToast(msg, type='info') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = `toast ${type} show`;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+  }
+
+  // ── Kiosk notify banner ───────────────────────────────────────────────────
+  let kioskNotifyTimer = null;
+
+  function showKioskNotify() {
+    const n = document.getElementById('kioskNotify');
+    n.classList.add('show');
+    clearTimeout(kioskNotifyTimer);
+    kioskNotifyTimer = setTimeout(closeKioskNotify, 6000);
+  }
+
+  function closeKioskNotify() {
+    document.getElementById('kioskNotify').classList.remove('show');
+  }
+
+  // Backdrop click to close modals
+  ['dispenseModal','editModal'].forEach(id => {
+    document.getElementById(id).addEventListener('click', function(e) {
+      if (e.target === this) this.id === 'editModal' ? closeEditModal() : closeDispenseModal();
+    });
+  });
+
+  init();
+  connectWS(); // start WebSocket — replaces localStorage polling
+</script>
+</body>
+</html>

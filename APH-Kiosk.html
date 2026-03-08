@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>APH Pharmacy — Patient Check-In</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --teal: #00783C;
+    --teal-dark: #005A2B;
+    --teal-light: #E0F5EC;
+    --teal-mid: #A8DFC0;
+    --accent: #F4A820;
+    --accent-light: #FEF3DC;
+    --green: #2ECC71;
+    --green-light: #EAFAF1;
+    --red: #E74C3C;
+    --red-light: #FDEDEC;
+    --text: #1A2E35;
+    --text-muted: #6B8A91;
+    --border: #C8E8D8;
+    --bg: #F0FAF4;
+    --white: #FFFFFF;
+    --shadow: 0 4px 32px rgba(0,120,60,0.13);
+    --shadow-lg: 0 12px 48px rgba(0,120,60,0.22);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* HEADER */
+  .kiosk-header {
+    background: linear-gradient(135deg, var(--teal-dark) 0%, var(--teal) 55%, #00B46E 100%);
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 4px 20px rgba(0,90,43,0.35);
+  }
+
+  .header-brand {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .logo-wrap {
+    width: 72px;
+    height: 72px;
+    background: white;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.18);
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .logo-wrap img {
+    width: 62px;
+    height: 62px;
+    object-fit: contain;
+  }
+
+  .brand-text { color: white; }
+  .brand-text .hospital-name {
+    font-size: 22px;
+    font-weight: 900;
+    line-height: 1.1;
+    letter-spacing: -0.3px;
+  }
+  .brand-text .dept-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.78);
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  .header-clock {
+    text-align: right;
+    color: white;
+  }
+  .clock-time {
+    font-family: 'DM Mono', monospace;
+    font-size: 28px;
+    font-weight: 500;
+    line-height: 1;
+  }
+  .clock-date {
+    font-size: 13px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.78);
+    margin-top: 4px;
+  }
+
+  /* TICKER */
+  .ticker {
+    background: var(--teal-dark);
+    color: rgba(255,255,255,0.88);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 32px;
+    letter-spacing: 0.3px;
+  }
+
+  /* MAIN CONTENT */
+  .kiosk-main {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+  }
+
+  /* SCREENS */
+  .screen { display: none; width: 100%; max-width: 560px; }
+  .screen.active { display: block; }
+
+  /* REGISTRATION CARD */
+  .reg-card {
+    background: white;
+    border-radius: 28px;
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+  }
+
+  .reg-card-header {
+    background: linear-gradient(135deg, var(--teal) 0%, var(--teal-dark) 100%);
+    padding: 28px 36px 24px;
+    text-align: center;
+    color: white;
+  }
+
+  .reg-card-header .step-icon {
+    font-size: 48px;
+    margin-bottom: 10px;
+    display: block;
+  }
+
+  .reg-card-header h2 {
+    font-size: 26px;
+    font-weight: 900;
+    margin-bottom: 6px;
+    letter-spacing: -0.3px;
+  }
+
+  .reg-card-header p {
+    font-size: 14px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.8);
+    line-height: 1.5;
+  }
+
+  .reg-card-body {
+    padding: 36px;
+  }
+
+  .field-group {
+    margin-bottom: 24px;
+  }
+
+  .field-group label {
+    display: block;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    margin-bottom: 10px;
+  }
+
+  .field-group input {
+    width: 100%;
+    padding: 16px 20px;
+    border: 2.5px solid var(--border);
+    border-radius: 16px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    background: var(--bg);
+    transition: all 0.2s;
+    outline: none;
+  }
+
+  .field-group input:focus {
+    border-color: var(--teal);
+    box-shadow: 0 0 0 4px rgba(0,120,60,0.12);
+    background: white;
+  }
+
+  .field-group input::placeholder {
+    color: #B0C8BF;
+    font-weight: 600;
+    font-size: 17px;
+  }
+
+  .time-display {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 20px;
+    background: var(--teal-light);
+    border: 2.5px solid var(--teal-mid);
+    border-radius: 16px;
+  }
+
+  .time-display .time-icon { font-size: 22px; }
+  .time-display .time-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--teal-dark);
+    flex: 1;
+  }
+  .time-display .time-note {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--teal);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .btn-checkin {
+    width: 100%;
+    padding: 20px;
+    background: linear-gradient(135deg, var(--teal) 0%, var(--teal-dark) 100%);
+    color: white;
+    border: none;
+    border-radius: 18px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 20px;
+    font-weight: 900;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 6px 20px rgba(0,120,60,0.38);
+    letter-spacing: 0.5px;
+    margin-top: 8px;
+  }
+  .btn-checkin:hover { transform: translateY(-3px); box-shadow: 0 10px 28px rgba(0,120,60,0.45); }
+  .btn-checkin:active { transform: translateY(0); }
+  .btn-checkin:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  .error-msg {
+    display: none;
+    background: var(--red-light);
+    border: 2px solid var(--red);
+    color: #C0392B;
+    padding: 12px 18px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    text-align: center;
+  }
+  .error-msg.show { display: block; }
+
+  /* SUCCESS SCREEN */
+  .success-card {
+    background: white;
+    border-radius: 28px;
+    box-shadow: var(--shadow-lg);
+    padding: 52px 40px;
+    text-align: center;
+  }
+
+  .success-anim {
+    width: 100px;
+    height: 100px;
+    background: var(--green-light);
+    border: 4px solid var(--green);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 48px;
+    margin: 0 auto 24px;
+    animation: popIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  @keyframes popIn {
+    from { transform: scale(0); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+  .success-card h2 {
+    font-size: 28px;
+    font-weight: 900;
+    color: var(--teal-dark);
+    margin-bottom: 10px;
+  }
+
+  .success-card .patient-welcome {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--teal);
+    margin-bottom: 24px;
+  }
+
+  .queue-ticket {
+    background: var(--teal-dark);
+    color: white;
+    border-radius: 20px;
+    padding: 24px 32px;
+    margin: 0 auto 28px;
+    display: inline-block;
+    min-width: 220px;
+    box-shadow: 0 8px 24px rgba(0,90,43,0.3);
+  }
+
+  .queue-ticket .ticket-label {
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.7);
+    margin-bottom: 6px;
+  }
+
+  .queue-ticket .ticket-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 56px;
+    font-weight: 500;
+    line-height: 1;
+    color: #4ADE80;
+  }
+
+  .queue-ticket .ticket-pos {
+    font-size: 14px;
+    font-weight: 700;
+    color: rgba(255,255,255,0.75);
+    margin-top: 6px;
+  }
+
+  .info-box {
+    background: var(--accent-light);
+    border: 2px solid var(--accent);
+    border-radius: 14px;
+    padding: 14px 20px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #8B5E0A;
+    margin-bottom: 28px;
+    line-height: 1.5;
+  }
+
+  .btn-new-checkin {
+    padding: 16px 40px;
+    background: var(--teal-light);
+    color: var(--teal-dark);
+    border: 2.5px solid var(--teal);
+    border-radius: 16px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-new-checkin:hover { background: var(--teal); color: white; }
+
+  /* FOOTER */
+  .kiosk-footer {
+    background: var(--teal-dark);
+    padding: 14px 32px;
+    text-align: center;
+    color: rgba(255,255,255,0.65);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+  }
+
+  /* Fullscreen notice */
+  .fs-tip {
+    position: fixed;
+    bottom: 60px;
+    right: 20px;
+    background: rgba(0,0,0,0.6);
+    color: white;
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    opacity: 0;
+    animation: fadeNotice 6s ease forwards;
+  }
+  @keyframes fadeNotice {
+    0%   { opacity: 0; }
+    10%  { opacity: 1; }
+    80%  { opacity: 1; }
+    100% { opacity: 0; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="kiosk-header">
+  <div class="header-brand">
+    <div class="logo-wrap">
+      <img src="https://atlantispediatrichospital.com/wp-content/uploads/2023/05/APH_Logo_1-removebg-preview.png"
+           alt="APH Logo"
+           onerror="this.style.display='none';this.parentElement.innerHTML='<span style=\'font-size:28px;font-weight:900;color:#00783C;\'>APH</span>'">
+    </div>
+    <div class="brand-text">
+      <div class="hospital-name">Atlantis Pediatric Hospital</div>
+      <div class="dept-name">🏥 Pharmacy Department — Patient Check-In</div>
+    </div>
+  </div>
+  <div class="header-clock">
+    <div class="clock-time" id="clockTime">--:--</div>
+    <div class="clock-date" id="clockDate"></div>
+  </div>
+</div>
+
+<!-- TICKER -->
+<div class="ticker">
+  &nbsp;💊 Welcome to APH Pharmacy &nbsp;•&nbsp; Please check in below to receive your queue number &nbsp;•&nbsp; <em>…where children and women come first</em>
+</div>
+
+<!-- MAIN -->
+<div class="kiosk-main">
+
+  <!-- SCREEN 1: REGISTRATION -->
+  <div class="screen active" id="screenReg">
+    <div class="reg-card">
+      <div class="reg-card-header">
+        <span class="step-icon">👤</span>
+        <h2>Patient Check-In</h2>
+        <p>Enter your name below to receive your queue number.<br>Your arrival time is captured automatically.</p>
+      </div>
+      <div class="reg-card-body">
+
+        <div class="error-msg" id="errorMsg">⚠️ Please enter your full name to continue.</div>
+
+        <div class="field-group">
+          <label>Your Full Name *</label>
+          <input type="text" id="kioskName" placeholder="Type your full name here…"
+                 maxlength="60" autocomplete="off" autocorrect="off" spellcheck="false"
+                 oninput="onNameInput()" onkeydown="if(event.key==='Enter') doCheckin()">
+        </div>
+
+        <div class="field-group">
+          <label>Arrival Time (Auto-captured)</label>
+          <div class="time-display">
+            <span class="time-icon">🕐</span>
+            <span class="time-val" id="arrivalDisplay">--:--</span>
+            <span class="time-note">Auto ✓</span>
+          </div>
+        </div>
+
+        <button class="btn-checkin" id="btnCheckin" onclick="doCheckin()" disabled>
+          ✅ &nbsp; Get My Queue Number
+        </button>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN 2: SUCCESS -->
+  <div class="screen" id="screenSuccess">
+    <div class="success-card">
+      <div class="success-anim">✅</div>
+      <h2>You're Checked In!</h2>
+      <div class="patient-welcome" id="welcomeName">Welcome, Patient</div>
+
+      <div class="queue-ticket">
+        <div class="ticket-label">Your Queue Number</div>
+        <div class="ticket-num" id="ticketNum">Q001</div>
+        <div class="ticket-pos" id="ticketPos">Position #1 in queue</div>
+      </div>
+
+      <div class="info-box">
+        📢 Please have a seat and listen for your name or queue number to be called at the pharmacy counter.
+      </div>
+
+      <button class="btn-new-checkin" onclick="resetKiosk()">
+        ← New Check-In
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<!-- FOOTER -->
+<div class="kiosk-footer">
+  Atlantis Pediatric Hospital &nbsp;•&nbsp; Pharmacy Kiosk &nbsp;•&nbsp; …where children and women come first
+</div>
+
+<div class="fs-tip" id="fsTip">💡 Best viewed fullscreen (F11)</div>
+
+<script>
+  // ── WebSocket connection ──────────────────────────────────────────────────
+  // Auto-detect ws:// vs wss:// based on page protocol.
+  // Change WS_URL if your server runs on a different host/port.
+  const WS_URL = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host;
+
+  let ws = null;
+  let wsReady = false;
+
+  // Local fallback state (used to compute queue numbers offline)
+  let localQueues    = {};
+  let localCounters  = {};
+
+  function connectWS() {
+    ws = new WebSocket(WS_URL);
+
+    ws.addEventListener('open', () => {
+      wsReady = true;
+      console.log('[Kiosk] WS connected');
+    });
+
+    ws.addEventListener('message', (evt) => {
+      try {
+        const msg = JSON.parse(evt.data);
+        if (msg.type === 'FULL_STATE') {
+          localQueues   = msg.payload.allQueues     || {};
+          localCounters = msg.payload.queueCounters || {};
+        }
+      } catch(e) {}
+    });
+
+    ws.addEventListener('close', () => {
+      wsReady = false;
+      console.warn('[Kiosk] WS closed — retrying in 4s');
+      setTimeout(connectWS, 4000);
+    });
+
+    ws.addEventListener('error', () => ws.close());
+  }
+
+  connectWS();
+
+  // ── Clock ─────────────────────────────────────────────────────────────────
+  function updateClock() {
+    const now = new Date();
+    document.getElementById('clockTime').textContent =
+      now.toLocaleTimeString('en-NG', { hour: '2-digit', minute: '2-digit' });
+    document.getElementById('clockDate').textContent =
+      now.toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    document.getElementById('arrivalDisplay').textContent =
+      now.toLocaleTimeString('en-NG', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  // ── Helpers ───────────────────────────────────────────────────────────────
+  function onNameInput() {
+    const val = document.getElementById('kioskName').value.trim();
+    document.getElementById('btnCheckin').disabled = val.length < 2;
+    document.getElementById('errorMsg').classList.remove('show');
+  }
+
+  function getTodayKey() {
+    return new Date().toISOString().slice(0, 10);
+  }
+
+  function getNowLocal() {
+    const now = new Date();
+    return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  }
+
+  // ── Check-in ──────────────────────────────────────────────────────────────
+  function doCheckin() {
+    const name = document.getElementById('kioskName').value.trim();
+    if (name.length < 2) {
+      document.getElementById('errorMsg').classList.add('show');
+      document.getElementById('kioskName').focus();
+      return;
+    }
+
+    const dk  = getTodayKey();
+    const num = localCounters[dk] || 1;
+    const queueNum = 'Q' + String(num).padStart(3, '0');
+
+    const patient = {
+      id:          Date.now(),
+      queueNum,
+      name,
+      age:         '',
+      patientId:   '',
+      doctorWard:  '',
+      drugs:       '— Pending (Kiosk Check-In)',
+      priority:    'Normal',
+      payment:     'Cash',
+      arrival:     getNowLocal(),
+      dispense:    '',
+      notes:       'Added via Patient Kiosk',
+      status:      'Waiting',
+      addedAt:     new Date().toISOString(),
+      fromKiosk:   true
+    };
+
+    // Update local state immediately
+    if (!localQueues[dk])   localQueues[dk]   = [];
+    localQueues[dk].unshift(patient);
+    localCounters[dk] = num + 1;
+
+    // Send to server (reaches pharmacy dashboards on any device)
+    if (wsReady && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({
+        type:    'CHECKIN',
+        payload: { dateKey: dk, patient, counter: localCounters[dk] }
+      }));
+    } else {
+      // Fallback: also persist to localStorage so pharmacy on same browser still works
+      try {
+        localStorage.setItem('aphPharmAllQueues_v2',  JSON.stringify(localQueues));
+        localStorage.setItem('aphPharmCounters_v2',   JSON.stringify(localCounters));
+      } catch(e) {}
+    }
+
+    const waitingCount = localQueues[dk].filter(p => p.status === 'Waiting').length;
+    showSuccess(name, queueNum, waitingCount);
+  }
+
+  // ── Success screen ────────────────────────────────────────────────────────
+  function showSuccess(name, queueNum, position) {
+    document.getElementById('welcomeName').textContent = 'Welcome, ' + name + '!';
+    document.getElementById('ticketNum').textContent   = queueNum;
+    document.getElementById('ticketPos').textContent   = 'Position #' + position + ' in queue today';
+    document.getElementById('screenReg').classList.remove('active');
+    document.getElementById('screenSuccess').classList.add('active');
+    setTimeout(resetKiosk, 18000);
+  }
+
+  // ── Reset ─────────────────────────────────────────────────────────────────
+  function resetKiosk() {
+    document.getElementById('kioskName').value = '';
+    document.getElementById('btnCheckin').disabled = true;
+    document.getElementById('errorMsg').classList.remove('show');
+    document.getElementById('screenSuccess').classList.remove('active');
+    document.getElementById('screenReg').classList.add('active');
+    document.getElementById('kioskName').focus();
+  }
+
+  window.addEventListener('load', () => {
+    setTimeout(() => document.getElementById('kioskName').focus(), 300);
+  });
+</script>
+</body>
+</html>
